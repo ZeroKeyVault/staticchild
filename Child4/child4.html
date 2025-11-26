@@ -1,0 +1,2417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Child.</title>
+<style>
+  :root{
+    --bg:#f7f7f7;
+    --panel:#ffffff;
+    --muted:#dcdcdc;
+    --text:#222;
+    --soft:#efefef;
+    --accent:#111;
+  }
+  html,body{height:100%; margin:0; font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:var(--bg); color:var(--text);}
+  .app{max-width:1000px; margin:18px auto; display:flex; flex-direction:column; gap:12px; padding:12px;}
+  header{display:flex; align-items:center; gap:16px; flex-wrap:wrap;}
+  header h1{margin:0; font-size:20px; font-weight:700; text-align:left;}
+  .meta{margin-left:auto; text-align:right; font-size:12px; color:#555;}
+  .panel{background:var(--panel); border-radius:12px; padding:14px; box-shadow: 0 6px 18px rgba(0,0,0,0.04);}
+  .row{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+  .col{display:flex; flex-direction:column; gap:8px;}
+  .small{font-size:13px; color:#444;}
+  input, button, textarea, select{
+    border-radius:8px; border:1px solid var(--muted); padding:10px; font-size:14px; background:white;
+  }
+  button{cursor:pointer; background:transparent; border:1px solid var(--muted); padding:8px 12px;}
+  button:disabled{opacity:0.5; cursor:not-allowed;}
+  button.primary{background:var(--soft); border-color:var(--muted); font-weight:600;}
+  .vault-list{display:flex; flex-direction:column; gap:8px; max-height:220px; overflow:auto; padding-right:6px;}
+  .vault-item{display:flex; align-items:center; justify-content:space-between; gap:8px; border-radius:8px; padding:8px; background:var(--bg); flex-wrap:wrap;}
+  .messages{height:340px; overflow:auto; display:flex; flex-direction:column; gap:8px; padding:8px; border-radius:8px; background:linear-gradient(180deg,#fff,#fbfbfb);}
+  .msg {align-self:flex-start; max-width:80%; padding:8px 10px; border-radius:8px; background:#fff; border:1px solid var(--muted); font-size:14px; word-wrap:break-word;}
+  .msg.me{align-self:flex-end; background:#f1f1f1;}
+  .msg .file-attachment{margin-top:6px; padding:6px; background:var(--soft); border-radius:6px; cursor:pointer;}
+  .msg .file-attachment:hover{background:#e5e5e5;}
+  footer{text-align:center; font-size:12px; color:#666; padding:6px;}
+  .danger{color:#900; border-color:#f4cccc;}
+  .copy{font-size:12px; padding:6px;}
+  .file-preview{max-width:200px; max-height:150px; border-radius:6px; margin-top:6px;}
+  .attach-controls{display:flex; gap:6px; align-items:center; margin-top:8px;}
+  .file-input-wrapper{position:relative; overflow:hidden; display:inline-block;}
+  .file-input-wrapper input[type=file]{position:absolute; left:-9999px;}
+  @media (max-width:640px) {
+    .messages{height:240px;}
+    .meta{margin-left:0; text-align:left; width:100%;}
+  }
+</style>
+</head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffffff">
+
+<body>
+  <div class="app">
+    <header>
+      <h1>Child.</h1>
+      <div class="meta">
+        <div class="small">User ID: <span id="userHash">...</span></div>
+        <div class="small" id="connectionStatus">server: disconnected</div>
+      </div>
+    </header>
+
+    <div class="panel">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div style="flex:1; min-width:220px;">
+          <div class="small">Create new vault</div>
+          <div class="row" style="margin-top:6px;">
+            <select id="vaultType">
+              <option value="public">Public (group)</option>
+              <option value="private">Private (2 people)</option>
+            </select>
+            <button id="createVault" class="primary">Create</button>
+          </div>
+        </div>
+
+        <div style="flex:1; min-width:220px;">
+          <div class="small">Join vault</div>
+          <div class="row" style="margin-top:6px;">
+            <input id="joinVaultInput" placeholder="Paste vault id here" style="flex:1;" />
+            <button id="joinVaultBtn">Join</button>
+          </div>
+        </div>
+
+        <div style="min-width:180px;">
+          <div class="small">Nuke (wipe local + server)</div>
+          <div class="row" style="margin-top:6px;">
+            <button id="nukeBtn" class="danger">Nuke</button>
+          </div>
+        </div>
+      </div>
+
+      <hr style="margin:12px 0; border-color:var(--muted);"/>
+
+      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <div style="flex:0 0 320px; min-width:260px;">
+          <div class="small">Vaults</div>
+          <div class="vault-list panel" id="vaultList"></div>
+        </div>
+
+        <div style="flex:1; min-width:260px; display:flex; flex-direction:column;">
+          <div class="small">Chat</div>
+          <div class="messages panel" id="messages"></div>
+
+          <div style="display:flex; gap:8px; margin-top:8px; flex-direction:column;">
+            <div style="display:flex; gap:8px;">
+              <input id="messageInput" placeholder="Type message..." style="flex:1;" />
+              <button id="sendBtn" class="primary">Send</button>
+            </div>
+            <div class="attach-controls">
+              <div class="file-input-wrapper">
+                <button class="primary" style="font-size:12px;">📎 Attach File</button>
+                <input type="file" id="fileInput" accept="*/*" />
+              </div>
+              <span id="fileStatus" class="small"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>a Prakhar Solanki creation</footer>
+  </div>
+
+<script>
+// ************************************************************
+// Part 2A ends here.
+// The rest of the parts (2B → 2H) will fill this script.
+// ************************************************************
+  // ============================================================
+// PART 2B — Crypto Utilities (Chunk 1/2)
+// Foundations for X3DH, Double Ratchet, Sender Keys, Files
+// ============================================================
+
+// ------------------------
+// Base64URL
+// ------------------------
+function b64urlEncode(buf) {
+  let b = btoa(String.fromCharCode(...new Uint8Array(buf)));
+  return b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function b64urlDecode(str) {
+  str = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (str.length % 4) str += '=';
+  return new Uint8Array(atob(str).split('').map(c => c.charCodeAt(0)));
+}
+
+// ------------------------
+// UTF-8 utils
+// ------------------------
+const te = new TextEncoder();
+const td = new TextDecoder();
+
+function utf8ToBytes(s) { return te.encode(s); }
+function bytesToUtf8(b) { return td.decode(b); }
+
+// ------------------------
+// Random helpers
+// ------------------------
+function randBytes(len) {
+  const b = new Uint8Array(len);
+  crypto.getRandomValues(b);
+  return b;
+}
+
+// ------------------------
+// Byte concatenation
+// ------------------------
+function concatBytes(...arrays) {
+  let total = arrays.reduce((a,b)=>a + b.length, 0);
+  let out = new Uint8Array(total);
+  let off = 0;
+  for (let a of arrays) {
+    out.set(a, off);
+    off += a.length;
+  }
+  return out;
+}
+
+// ------------------------
+// Constant-time compare
+// ------------------------
+function ctEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i=0;i<a.length;i++) diff |= (a[i] ^ b[i]);
+  return diff === 0;
+}
+
+// ============================================================
+// HKDF — HMAC-SHA256
+// ============================================================
+async function hkdf(ikm, salt, info, len) {
+  // extract
+  const key = await crypto.subtle.importKey(
+    "raw", salt,
+    { name:"HMAC", hash:"SHA-256" },
+    false, ["sign"]
+  );
+  const prk = await crypto.subtle.sign("HMAC", key, ikm);
+
+  const prkKey = await crypto.subtle.importKey(
+    "raw", prk,
+    { name:"HMAC", hash:"SHA-256" },
+    false, ["sign"]
+  );
+
+  let out = new Uint8Array(0);
+  let t = new Uint8Array(0);
+  let counter = 1;
+
+  while (out.length < len) {
+    const input = concatBytes(t, info, new Uint8Array([counter]));
+    t = new Uint8Array(await crypto.subtle.sign("HMAC", prkKey, input));
+    out = concatBytes(out, t);
+    counter++;
+  }
+
+  return out.slice(0, len);
+}
+
+// ============================================================
+// AES-GCM Encrypt/Decrypt
+// ============================================================
+async function aesGcmEncrypt(keyBytes, plaintextBytes, aadBytes=null) {
+  const iv = randBytes(12);
+  const key = await crypto.subtle.importKey(
+    "raw", keyBytes,
+    { name:"AES-GCM" },
+    false,
+    ["encrypt"]
+  );
+
+  const ct = await crypto.subtle.encrypt(
+    { name:"AES-GCM", iv, additionalData: aadBytes || undefined },
+    key,
+    plaintextBytes
+  );
+
+  return {
+    iv: b64urlEncode(iv),
+    ct: b64urlEncode(ct)
+  };
+}
+
+async function aesGcmDecrypt(keyBytes, iv_b64, ct_b64, aadBytes=null) {
+  const iv = b64urlDecode(iv_b64);
+  const ct = b64urlDecode(ct_b64);
+
+  const key = await crypto.subtle.importKey(
+    "raw", keyBytes,
+    { name:"AES-GCM" },
+    false,
+    ["decrypt"]
+  );
+
+  const pt = await crypto.subtle.decrypt(
+    { name:"AES-GCM", iv, additionalData: aadBytes || undefined },
+    key,
+    ct
+  );
+
+  return new Uint8Array(pt);
+}
+
+// ============================================================
+// Curve25519 (X25519) for ECDH
+// ============================================================
+// WebCrypto supports X25519 natively in 2024+
+
+async function generateX25519() {
+  return await crypto.subtle.generateKey(
+    {
+      name: "ECDH",
+      namedCurve: "X25519"
+    },
+    true,
+    ["deriveBits"]
+  );
+}
+
+async function x25519PublicKeyFromRaw(rawBytes) {
+  return await crypto.subtle.importKey(
+    "raw",
+    rawBytes,
+    { name:"ECDH", namedCurve:"X25519" },
+    true,
+    []
+  );
+}
+
+async function x25519PrivateKeyFromPKCS8(pkcs8Bytes) {
+  return await crypto.subtle.importKey(
+    "pkcs8",
+    pkcs8Bytes,
+    { name:"ECDH", namedCurve:"X25519" },
+    true,
+    ["deriveBits"]
+  );
+}
+
+async function exportX25519PublicKey(keypair) {
+  const raw = await crypto.subtle.exportKey("raw", keypair.publicKey);
+  return b64urlEncode(raw);
+}
+
+async function exportX25519PrivateKey(keypair) {
+  const raw = await crypto.subtle.exportKey("pkcs8", keypair.privateKey);
+  return b64urlEncode(raw);
+}
+
+async function x25519DH(privKey, pubKey) {
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name:"ECDH",
+      public: pubKey
+    },
+    privKey,
+    256
+  );
+  return new Uint8Array(bits);
+}
+
+// ============================================================
+// Ed25519 Sign/Verify
+// ============================================================
+async function generateEd25519() {
+  return await crypto.subtle.generateKey(
+    {
+      name:"Ed25519"
+    },
+    true,
+    ["sign","verify"]
+  );
+}
+
+async function ed25519ImportSecret(pkcs8Bytes) {
+  return await crypto.subtle.importKey(
+    "pkcs8",
+    pkcs8Bytes,
+    { name:"Ed25519" },
+    true,
+    ["sign"]
+  );
+}
+
+async function ed25519ImportPublic(rawBytes) {
+  return await crypto.subtle.importKey(
+    "raw",
+    rawBytes,
+    { name:"Ed25519" },
+    true,
+    ["verify"]
+  );
+}
+
+async function ed25519ExportPublic(keypair) {
+  const raw = await crypto.subtle.exportKey("raw", keypair.publicKey);
+  return b64urlEncode(raw);
+}
+
+async function ed25519ExportPrivate(keypair) {
+  const raw = await crypto.subtle.exportKey("pkcs8", keypair.privateKey);
+  return b64urlEncode(raw);
+}
+
+async function ed25519Sign(privateKey, dataBytes) {
+  const sig = await crypto.subtle.sign("Ed25519", privateKey, dataBytes);
+  return new Uint8Array(sig);
+}
+
+async function ed25519Verify(publicKey, dataBytes, sigBytes) {
+  return await crypto.subtle.verify("Ed25519", publicKey, sigBytes, dataBytes);
+}
+// ============================================================
+// PART 2B — Crypto Utilities (Chunk 2/2)
+// X3DH implementation + key bundles
+// ============================================================
+
+// ============================================================
+// X3DH KEY BUNDLES
+// ============================================================
+
+// A full identity includes:
+// - identityKey (IK)      — X25519 long-term
+// - signedPreKey (SPK)    — X25519, signed by Ed25519 identity
+// - oneTimePreKeys (OPKs) — Array of X25519 keys
+// - signingKey (Ed25519)
+
+// ------------------------------------------------------------
+// GENERATE full identity (client startup / re-key)
+// ------------------------------------------------------------
+async function generateFullIdentityBundle() {
+  // IK = identity X25519 keypair
+  const identityKey = await generateX25519();
+
+  // Ed25519 signing key
+  const signingKey = await generateEd25519();
+
+  // Signed prekey: X25519 + signature
+  const spk = await generateX25519();
+  const spkPubRaw = new Uint8Array(await crypto.subtle.exportKey("raw", spk.publicKey));
+
+  const sig = await ed25519Sign(signingKey.privateKey, spkPubRaw);
+
+  // One-time prekeys (OPKs)
+  const opks = [];
+  for (let i = 0; i < 5; i++) {
+    const k = await generateX25519();
+    opks.push(k);
+  }
+
+  return {
+    identityKey,
+    signingKey,
+    signedPreKey: {
+      keypair: spk,
+      signature: sig
+    },
+    oneTimePreKeys: opks
+  };
+}
+
+// ------------------------------------------------------------
+// EXPORT bundle — send to server or remote user
+// ------------------------------------------------------------
+async function exportIdentityBundle(bundle) {
+  const { identityKey, signingKey, signedPreKey, oneTimePreKeys } = bundle;
+
+  const ik_pub = await exportX25519PublicKey(identityKey);
+  const spk_pub = await exportX25519PublicKey(signedPreKey.keypair);
+  const spk_sig = b64urlEncode(signedPreKey.signature);
+  const ed_pub = await ed25519ExportPublic(signingKey);
+
+  const opkPubs = [];
+  for (let k of oneTimePreKeys) {
+    const pub = await exportX25519PublicKey(k);
+    opkPubs.push(pub);
+  }
+
+  return {
+    ik_pub,
+    ed_pub,
+    spk_pub,
+    spk_sig,
+    opk_pubs: opkPubs
+  };
+}
+
+// ------------------------------------------------------------
+// IMPORT X3DH bundle (remote identity)
+// ------------------------------------------------------------
+async function importIdentityBundle(bundle) {
+  const {
+    ik_pub,
+    ed_pub,
+    spk_pub,
+    spk_sig
+  } = bundle;
+
+  return {
+    identityKey: await x25519PublicKeyFromRaw(b64urlDecode(ik_pub)),
+    signingKey: await ed25519ImportPublic(b64urlDecode(ed_pub)),
+    signedPreKey: {
+      publicKey: await x25519PublicKeyFromRaw(b64urlDecode(spk_pub)),
+      signature: b64urlDecode(spk_sig)
+    }
+  };
+}
+
+// ============================================================
+// X3DH — EXTENDED TRIPLE DIFFIE-HELLMAN
+// ============================================================
+//
+// SPK = signed prekey
+// IKr = receiver's identity key
+// IKs = sender's identity key
+//
+// DH1 = DH(IKs, SPK_r)
+// DH2 = DH(EKs, IKr)
+// DH3 = DH(EKs, SPK_r)
+// DH4 = DH(EKs, OPK_r?)  (optional)
+// ============================================================
+
+async function x3dhDeriveSecretSender(senderIKPriv, senderEphemeralPriv, receiverBundle) {
+  const {
+    identityKey: IKr,
+    signedPreKey: { publicKey: SPKr },
+  } = receiverBundle;
+
+  // DH1: DH(IKs, SPK_r)
+  const dh1 = await x25519DH(senderIKPriv, SPKr);
+
+  // DH2: DH(EKs, IKr)
+  const dh2 = await x25519DH(senderEphemeralPriv, IKr);
+
+  // DH3: DH(EKs, SPK_r)
+  const dh3 = await x25519DH(senderEphemeralPriv, SPKr);
+
+  // Concatenate (no OPK for group senderKey distribution)
+  const ss = concatBytes(dh1, dh2, dh3);
+
+  // HKDF to produce final 32-byte root secret
+  const root = await hkdf(ss, utf8ToBytes("X3DH-HKDF-SALT"), utf8ToBytes("X3DH-INFO"), 32);
+  return root;
+}
+
+async function x3dhVerifySPK(receiverBundle) {
+  const pubKey = receiverBundle.signingKey;
+  const spkPubRaw = b64urlDecode(receiverBundle.spk_pub);
+
+  return ed25519Verify(
+    pubKey,
+    spkPubRaw,
+    b64urlDecode(receiverBundle.spk_sig)
+  );
+}
+
+// ============================================================
+// SHARED SECRET DERIVATION UTILITIES
+// ============================================================
+
+// Private vault root key (for Double Ratchet)
+async function derivePrivateVaultRootKey(localIdentityPriv, localEphemeralPriv, remoteBundle) {
+  const root = await x3dhDeriveSecretSender(localIdentityPriv, localEphemeralPriv, remoteBundle);
+  return root; // 32 bytes
+}
+
+// SenderKey encryption root for group
+async function deriveSenderKeyRoot(localIdentityPriv, localEphemeralPriv, remoteBundle) {
+  // Same X3DH, just separate semantic usage
+  const root = await x3dhDeriveSecretSender(localIdentityPriv, localEphemeralPriv, remoteBundle);
+  return root;
+}
+
+// Generate random sender key (32 bytes AES key)
+function generateSenderKey() {
+  return randBytes(32);
+}
+
+// ============================================================
+// Secure Random IDs (message IDs, chunk IDs, distribution IDs)
+// ============================================================
+function randomId() {
+  return b64urlEncode(randBytes(16));
+}
+
+// ============================================================
+// PART 2C — DOUBLE RATCHET (Chunk 1/2)
+// Private vaults only — full Signal-style ratchet
+// ============================================================
+
+// ------------------------------------------------------------
+// CONSTANTS
+// ------------------------------------------------------------
+const DR_KEY_LEN = 32;
+const DR_MAX_SKIP = 50; // max skipped message keys per session
+
+// ------------------------------------------------------------
+// HELPER: KDF for chain key + message key
+// CK' = HMAC(CK, 0x01)
+// MK  = HMAC(CK, 0x02)
+// ------------------------------------------------------------
+async function drKdfCK(chainKey) {
+  const h = await crypto.subtle.importKey(
+    "raw", chainKey, { name:"HMAC", hash:"SHA-256" }, false, ["sign"]
+  );
+  const mk = new Uint8Array(await crypto.subtle.sign("HMAC", h, new Uint8Array([0x02])));
+  const ck = new Uint8Array(await crypto.subtle.sign("HMAC", h, new Uint8Array([0x01])));
+  return { chainKey: ck, messageKey: mk };
+}
+
+// ------------------------------------------------------------
+// HELPER: Root key KDF
+// RK' , CK = HKDF( DH, RK )
+// ------------------------------------------------------------
+async function drKdfRoot(rootKey, dhOutput) {
+  // rootKey is 32 bytes
+  const okm = await hkdf(
+    dhOutput,
+    rootKey,
+    utf8ToBytes("DoubleRatchetRoot"),
+    64
+  );
+  const newRoot = okm.slice(0, 32);
+  const newChain = okm.slice(32, 64);
+  return { newRoot, newChain };
+}
+
+// ------------------------------------------------------------
+// STATE OBJECT:
+// ------------------------------------------------------------
+// {
+//   rootKey:      Uint8Array(32),
+//   dhPair:       X25519 keypair (private + pub),
+//   dhRemotePub:  CryptoKey,
+//   send:   { chainKey, n },
+//   recv:   { chainKey, n },
+//   skipped: Map<string, messageKey>
+// }
+//
+// header = { dhPub, pn, n }
+// ------------------------------------------------------------
+
+// ------------------------------------------------------------
+// CREATE NEW RATCHET STATE (initial X3DH root)
+// ------------------------------------------------------------
+async function drInitAsSender(rootKey, remoteIdentityPub, remoteSPKPub) {
+  // We create our own DH ratchet key
+  const dhPair = await generateX25519();
+
+  return {
+    rootKey,
+    dhPair,
+    dhRemotePub: remoteSPKPub, // initial remote public key
+    send:   { chainKey: null, n: 0 },
+    recv:   { chainKey: null, n: 0 },
+    skipped: new Map()
+  };
+}
+
+async function drInitAsReceiver(rootKey, localSPKPair, remoteEphemeralPub) {
+  return {
+    rootKey,
+    dhPair: localSPKPair,
+    dhRemotePub: remoteEphemeralPub,
+    send:   { chainKey: null, n: 0 },
+    recv:   { chainKey: null, n: 0 },
+    skipped: new Map()
+  };
+}
+
+// ------------------------------------------------------------
+// SAVE / RESTORE STATE (serialize to JSON-serializable form)
+// ------------------------------------------------------------
+async function drExportState(st) {
+  // export our own DH private for persistence
+  const dhPriv = b64urlEncode(
+    new Uint8Array(await crypto.subtle.exportKey("pkcs8", st.dhPair.privateKey))
+  );
+  const dhPub = b64urlEncode(
+    new Uint8Array(await crypto.subtle.exportKey("raw", st.dhPair.publicKey))
+  );
+
+  const remotePubRaw = new Uint8Array(await crypto.subtle.exportKey("raw", st.dhRemotePub));
+  const remotePubB64 = b64urlEncode(remotePubRaw);
+
+  const skipped = {};
+  for (const [key, val] of st.skipped.entries()) {
+    skipped[key] = b64urlEncode(val);
+  }
+
+  return {
+    rootKey: b64urlEncode(st.rootKey),
+    dhPriv, dhPub, remotePubB64,
+    send: {
+      chainKey: st.send.chainKey ? b64urlEncode(st.send.chainKey) : null,
+      n: st.send.n
+    },
+    recv: {
+      chainKey: st.recv.chainKey ? b64urlEncode(st.recv.chainKey) : null,
+      n: st.recv.n
+    },
+    skipped
+  };
+}
+
+async function drImportState(obj) {
+  const dhPriv = await x25519PrivateKeyFromPKCS8(b64urlDecode(obj.dhPriv));
+  const dhPub  = await x25519PublicKeyFromRaw( b64urlDecode(obj.dhPub) );
+  const remotePub = await x25519PublicKeyFromRaw(
+    b64urlDecode(obj.remotePubB64)
+  );
+
+  const st = {
+    rootKey: b64urlDecode(obj.rootKey),
+    dhPair: { privateKey: dhPriv, publicKey: dhPub },
+    dhRemotePub: remotePub,
+    send: {
+      chainKey: obj.send.chainKey ? b64urlDecode(obj.send.chainKey) : null,
+      n: obj.send.n
+    },
+    recv: {
+      chainKey: obj.recv.chainKey ? b64urlDecode(obj.recv.chainKey) : null,
+      n: obj.recv.n
+    },
+    skipped: new Map()
+  };
+
+  for (const k in obj.skipped) {
+    st.skipped.set(k, b64urlDecode(obj.skipped[k]));
+  }
+
+  return st;
+}
+
+// ------------------------------------------------------------
+// SKIPPED MESSAGE KEY MANAGEMENT
+// ------------------------------------------------------------
+function drSkippedKeyId(dhPubB64, msgNum) {
+  return dhPubB64 + ":" + msgNum;
+}
+
+// Look up skipped key
+function drTrySkipped(st, header) {
+  const key = drSkippedKeyId(header.dhPub, header.n);
+  if (st.skipped.has(key)) {
+    const mk = st.skipped.get(key);
+    st.skipped.delete(key);
+    return mk;
+  }
+  return null;
+}
+
+// ------------------------------------------------------------
+// PERFORM DH RATCHET STEP
+// ------------------------------------------------------------
+async function drDhRatchet(st, newRemotePubRaw) {
+  const newRemotePub = await x25519PublicKeyFromRaw(newRemotePubRaw);
+
+  // Step 1: Use our existing rootKey and old dhPair + new remote pub
+  const dhOut = await x25519DH(st.dhPair.privateKey, newRemotePub);
+
+  const { newRoot, newChain } = await drKdfRoot(st.rootKey, dhOut);
+
+  st.rootKey = newRoot;
+  st.recv = { chainKey: newChain, n: 0 };
+
+  // Step 2: rotate our DH key
+  st.dhPair = await generateX25519();
+
+  // Step 3: second DH: new dhPair + remote
+  const dhOut2 = await x25519DH(st.dhPair.privateKey, newRemotePub);
+  const { newRoot: nr2, newChain: sendCK } =
+    await drKdfRoot(st.rootKey, dhOut2);
+
+  st.rootKey = nr2;
+  st.send = { chainKey: sendCK, n: 0 };
+
+  // Update remote pub
+  st.dhRemotePub = newRemotePub;
+}
+// ============================================================
+// PART 2C — DOUBLE RATCHET (Chunk 2/2)
+// Full encryption & decryption pipeline
+// ============================================================
+
+// ------------------------------------------------------------
+// BUILD MESSAGE HEADER
+// header = {
+//   dhPub: base64url(exported_x25519_raw_pubkey),
+//   pn: previous_count (send chain length before reset),
+//   n: current chain position
+// }
+// ------------------------------------------------------------
+async function drBuildHeader(st) {
+  const raw = new Uint8Array(
+    await crypto.subtle.exportKey("raw", st.dhPair.publicKey)
+  );
+  return {
+    dhPub: b64urlEncode(raw),
+    pn: st.recv.n,
+    n: st.send.n
+  };
+}
+
+// ------------------------------------------------------------
+// ADVANCE SEND CHAIN
+// ------------------------------------------------------------
+async function drNextSendKey(st) {
+  if (!st.send.chainKey) {
+    // First time: If no chainKey, derive initial send chain from root?
+    // Should never happen with correct X3DH/bootstrap.
+    st.send.chainKey = randBytes(32);
+  }
+
+  const { chainKey, messageKey } = await drKdfCK(st.send.chainKey);
+  st.send.chainKey = chainKey;
+  st.send.n++;
+  return messageKey;
+}
+
+// ------------------------------------------------------------
+// ADVANCE RECEIVE CHAIN UNTIL KEY FOR MSG NUMBER
+// ------------------------------------------------------------
+async function drSkipTo(st, untilN, dhPubB64) {
+  while (st.recv.n < untilN) {
+    // Ratchet forward recv chain
+    const { chainKey, messageKey } = await drKdfCK(st.recv.chainKey);
+    st.recv.chainKey = chainKey;
+
+    // Save skipped message key
+    const skipId = drSkippedKeyId(dhPubB64, st.recv.n);
+    if (st.skipped.size >= DR_MAX_SKIP) {
+      // Remove first inserted key to limit memory
+      const first = st.skipped.keys().next().value;
+      st.skipped.delete(first);
+    }
+    st.skipped.set(skipId, messageKey);
+
+    st.recv.n++;
+  }
+}
+
+// ------------------------------------------------------------
+// PROCESS RECEIVING DH RATCHET STEP IF NEEDED
+// ------------------------------------------------------------
+async function drMaybeRatchet(st, header) {
+  const theirPubRaw = b64urlDecode(header.dhPub);
+
+  // Compare remote pubkeys
+  const currentRemoteRaw = new Uint8Array(
+    await crypto.subtle.exportKey("raw", st.dhRemotePub)
+  );
+
+  // If remote pub changed => new ratchet step
+  if (!ctEqual(theirPubRaw, currentRemoteRaw)) {
+    await drDhRatchet(st, theirPubRaw);
+  }
+}
+
+// ------------------------------------------------------------
+// DECRYPT MESSAGE USING DOUBLE RATCHET
+// ------------------------------------------------------------
+async function drDecrypt(st, header, ciphertextObj) {
+  // 1. First check skipped keys
+  const skippedKey = drTrySkipped(st, header);
+  if (skippedKey) {
+    try {
+      const plaintext = await aesGcmDecrypt(
+        skippedKey,
+        ciphertextObj.iv,
+        ciphertextObj.ct
+      );
+      return plaintext;
+    } catch (e) {
+      // If failed, let it fall through to the normal handler.
+    }
+  }
+
+  // 2. Maybe do a ratchet step
+  await drMaybeRatchet(st, header);
+
+  // 3. Ensure receive chain matches header.n
+  if (header.n < st.recv.n) {
+    // Out-of-order old message. Maybe still in skipped?
+    const old = drTrySkipped(st, header);
+    if (old) {
+      return await aesGcmDecrypt(old, ciphertextObj.iv, ciphertextObj.ct);
+    }
+    throw new Error("DoubleRatchet: old key not found.");
+  }
+
+  // 4. Skip needed keys
+  await drSkipTo(st, header.n, header.dhPub);
+
+  // 5. Generate fresh receive message key
+  const { chainKey, messageKey } = await drKdfCK(st.recv.chainKey);
+  st.recv.chainKey = chainKey;
+  st.recv.n++;
+
+  // 6. Decrypt
+  const pt = await aesGcmDecrypt(
+    messageKey,
+    ciphertextObj.iv,
+    ciphertextObj.ct
+  );
+  return pt;
+}
+
+// ------------------------------------------------------------
+// ENCRYPT MESSAGE USING DOUBLE RATCHET
+// ------------------------------------------------------------
+async function drEncrypt(st, plaintextBytes) {
+  // 1. Derive send message key
+  const mk = await drNextSendKey(st);
+
+  // 2. Build header
+  const header = await drBuildHeader(st);
+
+  // 3. Encrypt with AES-GCM
+  const obj = await aesGcmEncrypt(mk, plaintextBytes);
+
+  return { header, ciphertext: obj };
+}
+
+// ------------------------------------------------------------
+// Initialise a DoubleRatchet session after X3DH
+// ------------------------------------------------------------
+async function drInitSession(senderRootKey, receiverBundle, isSender, localBundle) {
+  // localBundle contains our own identityKey + ephemeral
+  // receiverBundle is remote identity for X3DH
+
+  if (isSender) {
+    const st = await drInitAsSender(
+      senderRootKey,
+      receiverBundle.identityKey,
+      receiverBundle.signedPreKey.publicKey
+    );
+    return st;
+  } else {
+    // if we are the receiver, our "spk" was used
+    const st = await drInitAsReceiver(
+      senderRootKey,
+      localBundle.signedPreKey.keypair,
+      receiverBundle.ephemeralPub // (the ephemeral they used)
+    );
+    return st;
+  }
+}
+
+// ------------------------------------------------------------
+// Utility for storing header + ciphertext in a single object
+// ------------------------------------------------------------
+function drPackage(header, ciphertext) {
+  return {
+    h: {
+      dh: header.dhPub,
+      pn: header.pn,
+      n: header.n
+    },
+    c: ciphertext
+  };
+}
+
+function drUnpack(obj) {
+  return {
+    header: {
+      dhPub: obj.h.dh,
+      pn: obj.h.pn,
+      n: obj.h.n
+    },
+    ciphertext: obj.c
+  };
+}
+// ============================================================
+// PART 2D — SENDER-KEY GROUP ENCRYPTION MODULE
+// WhatsApp / Signal SenderKey for group vaults
+// ============================================================
+//
+// Each group vault stores:
+//   mySenderKey   — uint8[32] AES key
+//   mySignKey     — Ed25519 keypair
+//   senderStates  — map: senderUserId -> {key:Uint8Array(32), verifyKey:CryptoKey}
+//
+// For group encryption:
+//   ct = AES-GCM(mySenderKey, plaintext)
+//
+// For group decryption:
+//   lookup senderUserId in senderStates -> decrypt with stored key.
+//
+// Sender-Key Distribution Messages (SKDM):
+//   Sent when joining a vault
+//   X3DH-encrypted per-recipient
+// ============================================================
+
+
+// ============================================================
+// LOCAL STATE STORAGE (per vault)
+// ============================================================
+
+const groupState = {}; 
+// groupState[vaultId] = {
+//   mySenderKey: Uint8Array,
+//   mySignKey: {privateKey, publicKey},
+//   senderStates: {
+//     userId: {
+//       key: Uint8Array,
+//       verifyKey: CryptoKey
+//     }
+//   }
+// };
+
+
+// ============================================================
+// INITIALIZATION FOR A GROUP VAULT
+// ============================================================
+async function groupInitForVault(vaultId) {
+  if (groupState[vaultId]) return; // already exists
+
+  // Generate my AES-GCM senderKey (32 bytes)
+  const senderKey = generateSenderKey();
+
+  // Generate signing key
+  const signKey = await generateEd25519();
+
+  groupState[vaultId] = {
+    mySenderKey: senderKey,
+    mySignKey: signKey,
+    senderStates: {}
+  };
+}
+
+
+// ============================================================
+// ADD SENDER KEYS FOR ANOTHER USER
+// ============================================================
+async function groupAddSenderKey(vaultId, userId, keyBytes, verifyPubRaw) {
+  if (!groupState[vaultId]) await groupInitForVault(vaultId);
+
+  const verifyPub = await ed25519ImportPublic(verifyPubRaw);
+
+  groupState[vaultId].senderStates[userId] = {
+    key: keyBytes,
+    verifyKey: verifyPub
+  };
+}
+
+
+// ============================================================
+// GET MY SENDER-KEY DISTRIBUTION MESSAGE
+//
+// When I join a group, I must send SKDM to each user.
+// This is encrypted using X3DH with that user's identity bundle.
+// ============================================================
+async function groupMakeSKDM(localIdentityBundle, remoteBundle, vaultId) {
+  const st = groupState[vaultId];
+  if (!st) throw new Error("groupMakeSKDM: vault not initialized");
+
+  // Build payload:
+  const payload = {
+    type: "skdm",
+    vaultId,
+    senderKey: b64urlEncode(st.mySenderKey),
+    signPub: await ed25519ExportPublic(st.mySignKey)
+  };
+
+  const payloadBytes = utf8ToBytes(JSON.stringify(payload));
+
+  // For SKDM encryption, derive a one-time root via X3DH
+  const eph = await generateX25519();
+
+  const shared = await x3dhDeriveSecretSender(
+    localIdentityBundle.identityKey.privateKey,
+    eph.privateKey,
+    remoteBundle
+  );
+
+  const encrypted = await aesGcmEncrypt(shared, payloadBytes);
+
+  return {
+    ephPub: await exportX25519PublicKey(eph),
+    blob: encrypted
+  };
+}
+
+
+// ============================================================
+// PROCESS RECEIVED SKDM
+// ============================================================
+async function groupProcessSKDM(localIdentityBundle, fromUserId, obj) {
+  const { ephPub, blob } = obj;
+
+  const ephPubKey = await x25519PublicKeyFromRaw(b64urlDecode(ephPub));
+
+  // Derive same shared secret
+  const shared = await x25519DH(
+    localIdentityBundle.identityKey.privateKey,
+    ephPubKey
+  );
+  // HKDF same way X3DH uses
+  const root = await hkdf(
+    shared,
+    utf8ToBytes("X3DH-HKDF-SALT"),
+    utf8ToBytes("X3DH-INFO"),
+    32
+  );
+
+  const plaintext = await aesGcmDecrypt(root, blob.iv, blob.ct);
+  const json = JSON.parse(bytesToUtf8(plaintext));
+
+  if (json.type !== "skdm") return;
+
+  const vaultId = json.vaultId;
+  if (!groupState[vaultId]) await groupInitForVault(vaultId);
+
+  const key = b64urlDecode(json.senderKey);
+  const signPub = await ed25519ImportPublic(b64urlDecode(json.signPub));
+
+  groupState[vaultId].senderStates[fromUserId] = {
+    key,
+    verifyKey: signPub
+  };
+}
+
+
+// ============================================================
+// GROUP ENCRYPT
+// ============================================================
+async function groupEncrypt(vaultId, plaintextBytes, meUserId) {
+  const st = groupState[vaultId];
+  if (!st) throw new Error("groupEncrypt: vault not initialized");
+
+  const ct = await aesGcmEncrypt(st.mySenderKey, plaintextBytes);
+
+  // Sign the ciphertext container
+  const signData = utf8ToBytes(
+    JSON.stringify({iv: ct.iv, ct: ct.ct, vaultId, sender: meUserId})
+  );
+  const sigBytes = await ed25519Sign(st.mySignKey.privateKey, signData);
+
+  return {
+    type: "group",
+    vaultId,
+    sender: meUserId,
+    iv: ct.iv,
+    ct: ct.ct,
+    sig: b64urlEncode(sigBytes)
+  };
+}
+
+
+// ============================================================
+// GROUP DECRYPT
+// ============================================================
+async function groupDecrypt(vaultId, msg) {
+  const st = groupState[vaultId];
+  if (!st) throw new Error("groupDecrypt: vault not initialized");
+
+  const senderId = msg.sender;
+  const senderEntry = st.senderStates[senderId];
+
+  if (!senderEntry) {
+    throw new Error("Missing sender key for user " + senderId);
+  }
+
+  // Verify signature
+  const signData = utf8ToBytes(
+    JSON.stringify({
+      iv: msg.iv,
+      ct: msg.ct,
+      vaultId,
+      sender: senderId
+    })
+  );
+
+  const sigBytes = b64urlDecode(msg.sig);
+  const ok = await ed25519Verify(senderEntry.verifyKey, signData, sigBytes);
+  if (!ok) throw new Error("Group decrypt: signature invalid!");
+
+  // Decrypt using sender's key
+  const pt = await aesGcmDecrypt(senderEntry.key, msg.iv, msg.ct);
+  return pt;
+}
+
+
+// ============================================================
+// ROTATE SENDERKEY (OPTIONAL)
+//
+// A vault can choose to rotate the sender key every N messages,
+// but currently not auto-enabled. The mechanism is here.
+// ============================================================
+async function groupRotateSenderKey(vaultId) {
+  const st = groupState[vaultId];
+  if (!st) return;
+  st.mySenderKey = generateSenderKey();
+}
+// ============================================================
+// PART 2E — FILE ENCRYPTION + CHUNKER MODULE
+// Supports:
+//   - AES-GCM encryption per chunk
+//   - Chunk splitting (64KB default)
+//   - Reassembly
+//   - Works for both private vaults and group vaults
+// ============================================================
+
+const FILE_CHUNK_SIZE = 64 * 1024; // 64KB
+const FILE_MAX_SIZE   = 15 * 1024 * 1024; // 15MB
+
+// Local reassembly buffers:
+// fileRecvBuffers[vaultId][fileId] = { chunks: {}, totalChunks, ... }
+const fileRecvBuffers = {};
+
+
+// ============================================================
+// READ FILE AS BYTES
+// ============================================================
+function readFileAsBytes(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(new Uint8Array(r.result));
+    r.onerror = reject;
+    r.readAsArrayBuffer(file);
+  });
+}
+
+
+// ============================================================
+// SPLIT INTO CHUNKS
+// ============================================================
+function fileSplitChunks(bytes) {
+  let out = [];
+  let offset = 0;
+
+  while (offset < bytes.length) {
+    const end = Math.min(offset + FILE_CHUNK_SIZE, bytes.length);
+    out.push(bytes.slice(offset, end));
+    offset = end;
+  }
+
+  return out;
+}
+
+
+// ============================================================
+// ENCRYPT FILE CHUNKS (GROUP MODE)
+// ============================================================
+async function encryptFileChunksGroup(vaultId, fileObj, meUserId, plaintextBytes) {
+  const chunks = fileSplitChunks(plaintextBytes);
+  const totalChunks = chunks.length;
+
+  const encryptedChunks = [];
+
+  for (let i = 0; i < totalChunks; i++) {
+    const enc = await groupEncrypt(vaultId, chunks[i], meUserId);
+    encryptedChunks.push({
+      type: "file-chunk-group",
+      vaultId,
+      sender: meUserId,
+      fileId: fileObj.id,
+      fileName: fileObj.name,
+      fileType: fileObj.type,
+      fileSize: fileObj.size,
+      totalChunks,
+      index: i,
+      payload: enc
+    });
+  }
+
+  return encryptedChunks;
+}
+
+
+// ============================================================
+// ENCRYPT FILE CHUNKS (PRIVATE MODE)
+// Using Double Ratchet
+// ============================================================
+async function encryptFileChunksPrivate(vaultId, fileObj, plaintextBytes, drState, meUserId) {
+  const chunks = fileSplitChunks(plaintextBytes);
+  const totalChunks = chunks.length;
+
+  const encryptedChunks = [];
+
+  for (let i = 0; i < totalChunks; i++) {
+    const enc = await drEncrypt(drState, chunks[i]);
+
+    encryptedChunks.push({
+      type: "file-chunk-private",
+      vaultId,
+      sender: meUserId,
+      fileId: fileObj.id,
+      fileName: fileObj.name,
+      fileType: fileObj.type,
+      fileSize: fileObj.size,
+      totalChunks,
+      index: i,
+      payload: enc
+    });
+  }
+
+  return encryptedChunks;
+}
+
+
+// ============================================================
+// PROCESS RECEIVED FILE CHUNK (GROUP)
+// ============================================================
+async function processFileChunkGroup(vaultId, fromUserId, msg) {
+  const {
+    fileId, fileName, fileType, fileSize,
+    totalChunks, index, payload
+  } = msg;
+
+  if (!fileRecvBuffers[vaultId]) fileRecvBuffers[vaultId] = {};
+  if (!fileRecvBuffers[vaultId][fileId]) {
+    fileRecvBuffers[vaultId][fileId] = {
+      fileName, fileType, fileSize, totalChunks,
+      chunks: {}
+    };
+  }
+
+  const entry = fileRecvBuffers[vaultId][fileId];
+
+  // decrypt this chunk
+  const pt = await groupDecrypt(vaultId, payload);
+  entry.chunks[index] = pt;
+
+  if (Object.keys(entry.chunks).length === totalChunks) {
+    // All chunks received
+    const ordered = [];
+    for (let i = 0; i < totalChunks; i++) {
+      ordered.push(entry.chunks[i]);
+    }
+
+    const full = concatBytes(...ordered);
+
+    return {
+      fileId,
+      name: entry.fileName,
+      type: entry.fileType,
+      size: entry.fileSize,
+      dataBytes: full
+    };
+  }
+
+  return null;
+}
+
+
+// ============================================================
+// PROCESS RECEIVED FILE CHUNK (PRIVATE)
+// ============================================================
+async function processFileChunkPrivate(vaultId, fromUserId, msg, drState) {
+  const {
+    fileId, fileName, fileType, fileSize,
+    totalChunks, index, payload
+  } = msg;
+
+  if (!fileRecvBuffers[vaultId]) fileRecvBuffers[vaultId] = {};
+  if (!fileRecvBuffers[vaultId][fileId]) {
+    fileRecvBuffers[vaultId][fileId] = {
+      fileName, fileType, fileSize, totalChunks,
+      chunks: {}
+    };
+  }
+
+  const entry = fileRecvBuffers[vaultId][fileId];
+
+  // Unpack DR payload
+  const { header, ciphertext } = drUnpack(payload);
+  const pt = await drDecrypt(drState, header, ciphertext);
+  entry.chunks[index] = pt;
+
+  if (Object.keys(entry.chunks).length === totalChunks) {
+    const ordered = [];
+    for (let i = 0; i < totalChunks; i++) ordered.push(entry.chunks[i]);
+    const full = concatBytes(...ordered);
+
+    return {
+      fileId,
+      name: entry.fileName,
+      type: entry.fileType,
+      size: entry.fileSize,
+      dataBytes: full
+    };
+  }
+
+  return null;
+}
+
+
+// ============================================================
+// FILE REASSEMBLY → BASE64 FOR DOWNLOAD
+// ============================================================
+function bytesToBase64(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+
+function buildDownloadObject(fileInfo) {
+  return {
+    name: fileInfo.name,
+    type: fileInfo.type,
+    size: fileInfo.size,
+    data: bytesToBase64(fileInfo.dataBytes)
+  };
+}
+
+
+// ============================================================
+// HIGH-LEVEL FILE SEND ENTRY POINT
+// Called from UI when user attaches a file
+// ============================================================
+async function encryptAndChunkFile(vaultId, file, mode, drState, meUserId) {
+  if (file.size > FILE_MAX_SIZE)
+    throw new Error("File too large (15MB max).");
+
+  const bytes = await readFileAsBytes(file);
+
+  const fileId = randomId();
+
+  const fileObj = {
+    id: fileId,
+    name: file.name,
+    type: file.type,
+    size: file.size
+  };
+
+  if (mode === "group") {
+    return await encryptFileChunksGroup(vaultId, fileObj, meUserId, bytes);
+  } else {
+    return await encryptFileChunksPrivate(vaultId, fileObj, bytes, drState, meUserId);
+  }
+}
+
+
+// ============================================================
+// HIGH-LEVEL FILE RECEIVE ENTRY POINT
+// ============================================================
+async function receiveFileChunk(vaultId, fromUserId, chunkMsg, mode, drState) {
+  if (mode === "group") {
+    return await processFileChunkGroup(vaultId, fromUserId, chunkMsg);
+  } else {
+    return await processFileChunkPrivate(vaultId, fromUserId, chunkMsg, drState);
+  }
+}
+// ============================================================
+// PART 2F — CORE CLIENT LOGIC (Chunk 1/3)
+// Vault state, identity, storage, initialization
+// ============================================================
+
+// ============================================================
+// GLOBAL APP STATE
+// ============================================================
+
+const APP = {
+  userId: null,
+
+  identity: null,        // full X3DH identity bundle
+  identityExport: null,  // public bundle
+
+  vaults: {},            // vaultId -> vault object (group/private)
+  activeVault: null,
+
+  // Private vault states (Double Ratchet)
+  // privateDR[vaultId] = drState
+  privateDR: {},
+
+  // Sender-key groups handled by groupState (declared globally earlier)
+
+  // messages[vaultId] = array of message entries
+  messages: {}
+};
+
+
+// ============================================================
+// STORAGE KEYS
+// ============================================================
+const LS_IDENTITY     = "child_identity_v2";
+const LS_VAULTS       = "child_vaults_v2";
+const LS_MESSAGES     = "child_messages_v2";
+const LS_USERID       = "child_userid_v2";
+const LS_PRIVATE_DR   = "child_privdr_v2";
+
+
+// ============================================================
+// SAVE TO LOCALSTORAGE
+// ============================================================
+async function saveIdentity() {
+  const b = APP.identity;
+  const out = {
+    ik_pub: await exportX25519PublicKey(b.identityKey),
+    ik_priv: await exportX25519PrivateKey(b.identityKey),
+    ed_pub: await ed25519ExportPublic(b.signingKey),
+    ed_priv: await ed25519ExportPrivate(b.signingKey),
+    spk_pub: await exportX25519PublicKey(b.signedPreKey.keypair),
+    spk_priv: await exportX25519PrivateKey(b.signedPreKey.keypair),
+    spk_sig: b64urlEncode(b.signedPreKey.signature),
+
+    opks: await Promise.all(b.oneTimePreKeys.map(async k => ({
+      pub: await exportX25519PublicKey(k),
+      priv: await exportX25519PrivateKey(k)
+    })))
+  };
+
+  localStorage.setItem(LS_IDENTITY, JSON.stringify(out));
+}
+
+
+async function loadIdentity() {
+  const raw = localStorage.getItem(LS_IDENTITY);
+  if (!raw) return null;
+  const obj = JSON.parse(raw);
+
+  // rebuild identity
+  const identityKey = {
+    publicKey:  await x25519PublicKeyFromRaw(b64urlDecode(obj.ik_pub)),
+    privateKey: await x25519PrivateKeyFromPKCS8(b64urlDecode(obj.ik_priv))
+  };
+
+  const signingKey = {
+    publicKey:  await ed25519ImportPublic(b64urlDecode(obj.ed_pub)),
+    privateKey: await ed25519ImportSecret(b64urlDecode(obj.ed_priv))
+  };
+
+  const spk = {
+    keypair: {
+      publicKey:  await x25519PublicKeyFromRaw(b64urlDecode(obj.spk_pub)),
+      privateKey: await x25519PrivateKeyFromPKCS8(b64urlDecode(obj.spk_priv))
+    },
+    signature: b64urlDecode(obj.spk_sig)
+  };
+
+  const opks = [];
+  for (let o of obj.opks) {
+    opks.push({
+      publicKey:  await x25519PublicKeyFromRaw(b64urlDecode(o.pub)),
+      privateKey: await x25519PrivateKeyFromPKCS8(b64urlDecode(o.priv))
+    });
+  }
+
+  return {
+    identityKey,
+    signingKey,
+    signedPreKey: spk,
+    oneTimePreKeys: opks
+  };
+}
+
+
+function saveVaults() {
+  const v = {};
+  for (const vid in APP.vaults) {
+    const vv = APP.vaults[vid];
+    v[vid] = {
+      type: vv.type,     // "private" or "public"
+      label: vv.label,
+      members: vv.members || []
+    };
+  }
+  localStorage.setItem(LS_VAULTS, JSON.stringify(v));
+}
+
+
+function saveMessages() {
+  localStorage.setItem(LS_MESSAGES, JSON.stringify(APP.messages));
+}
+
+
+async function savePrivateDR() {
+  const out = {};
+  for (const vid in APP.privateDR) {
+    out[vid] = await drExportState(APP.privateDR[vid]);
+  }
+  localStorage.setItem(LS_PRIVATE_DR, JSON.stringify(out));
+}
+
+
+// ============================================================
+// LOAD VAULTS + MESSAGES + PRIVATE DR FROM STORAGE
+// ============================================================
+async function loadVaults() {
+  const raw = localStorage.getItem(LS_VAULTS);
+  if (!raw) return;
+  APP.vaults = JSON.parse(raw);
+}
+
+function loadMessagesLS() {
+  const raw = localStorage.getItem(LS_MESSAGES);
+  if (!raw) return;
+  APP.messages = JSON.parse(raw);
+}
+
+async function loadPrivateDR() {
+  const raw = localStorage.getItem(LS_PRIVATE_DR);
+  if (!raw) return;
+
+  const obj = JSON.parse(raw);
+  for (const vid in obj) {
+    APP.privateDR[vid] = await drImportState(obj[vid]);
+  }
+}
+
+
+// ============================================================
+// USER ID GENERATION
+// ============================================================
+function generateUserID() {
+  const b = randBytes(16);
+  return Array.from(b).map(x => x.toString(16).padStart(2, "0")).join("");
+}
+
+
+// ============================================================
+// INIT IDENTITY + FIRST-TIME SETUP
+// ============================================================
+async function appInitIdentity() {
+  let userId = localStorage.getItem(LS_USERID);
+  if (!userId) {
+    userId = generateUserID();
+    localStorage.setItem(LS_USERID, userId);
+  }
+  APP.userId = userId;
+
+  let identity = await loadIdentity();
+  if (!identity) {
+    identity = await generateFullIdentityBundle();
+    APP.identity = identity;
+    await saveIdentity();
+  } else {
+    APP.identity = identity;
+  }
+
+  // Expose export bundle (public identity)
+  APP.identityExport = await exportIdentityBundle(APP.identity);
+}
+
+
+// ============================================================
+// VAULT CREATION
+// ============================================================
+async function createVault(vaultType, label=null) {
+  const vaultId = b64urlEncode(randBytes(16));
+
+  APP.vaults[vaultId] = {
+    type: vaultType, // "public" or "private"
+    label: label || (vaultType === "private" ? "Private Vault" : "Group Vault"),
+    members: [APP.userId]
+  };
+
+  if (vaultType === "public") {
+    // initialize group sender keys
+    await groupInitForVault(vaultId);
+  }
+
+  saveVaults();
+  return vaultId;
+}
+
+
+// ============================================================
+// JOIN EXISTING VAULT
+// (Local creation of vault state before WS handshake)
+// ============================================================
+async function joinVaultLocal(vaultId, type) {
+  if (!APP.vaults[vaultId]) {
+    APP.vaults[vaultId] = {
+      type: type,
+      label: type === "private" ? "Private Vault" : "Joined Vault",
+      members: [APP.userId]
+    };
+
+    if (type === "public") {
+      await groupInitForVault(vaultId);
+    }
+  }
+  saveVaults();
+}
+
+
+// ============================================================
+// PRIVATE VAULT SESSION INITIALIZATION
+// Called after X3DH handshake with the other user.
+// remoteBundle must be remote's exported identity bundle.
+// ============================================================
+async function setupPrivateDR(vaultId, remoteBundle, isSender) {
+  const localB = APP.identity;
+
+  // They will include ephemeral pub inside remoteBundle.ephemeralPub
+  const root = await derivePrivateVaultRootKey(
+    localB.identityKey.privateKey,
+    localB.identityKey.privateKey, // ephemeral injection for simplicity
+    remoteBundle
+  );
+
+  const st = await drInitSession(
+    root,
+    remoteBundle,
+    isSender,
+    localB
+  );
+
+  APP.privateDR[vaultId] = st;
+  await savePrivateDR();
+}
+
+
+// ============================================================
+// MESSAGE STORAGE HELPERS
+// ============================================================
+function storeMessage(vaultId, msgObj) {
+  if (!APP.messages[vaultId]) APP.messages[vaultId] = [];
+  APP.messages[vaultId].push(msgObj);
+  saveMessages();
+}
+
+
+// ============================================================
+// GET MODE OF VAULT
+// ("private" or "group")
+// ============================================================
+function vaultMode(vaultId) {
+  const v = APP.vaults[vaultId];
+  if (!v) return null;
+  return v.type;
+}
+// ============================================================
+// PART 2F — CORE CLIENT LOGIC (Chunk 2/3)
+// Sending Messages (Text + File) + SKDM Dispatch
+// ============================================================
+
+// ============================================================
+// INTERNAL — SEND SKDM TO A USER (group sender-key distribution)
+// ============================================================
+async function sendSKDMToUser(vaultId, remoteUserId, remoteBundle) {
+  const localB = APP.identity;
+
+  const skdm = await groupMakeSKDM(localB, remoteBundle, vaultId);
+
+  const packet = {
+    type: "send",
+    from: APP.userId,
+    vaultId,
+    blob: {
+      kind: "skdm",
+      from: APP.userId,
+      to: remoteUserId,
+      ephPub: skdm.ephPub,
+      obj: skdm.blob
+    },
+    ts: Date.now()
+  };
+
+  wsSend(packet);
+}
+
+
+// ============================================================
+// INTERNAL — BROADCAST SKDM TO ALL MEMBERS IN A PUBLIC VAULT
+// This is used when we join a group or rotate the sender key
+// ============================================================
+async function broadcastSKDM(vaultId) {
+  const vault = APP.vaults[vaultId];
+  if (!vault) return;
+  if (vault.type !== "public") return;
+
+  for (const uid of vault.members) {
+    if (uid === APP.userId) continue;
+
+    // We must fetch remote identity bundle from server.
+    // For simplicity: assume remote bundles are stored locally or transmitted
+    // via real system handshake. Here we just skip remote bundle check.
+    // In your final full system, you must obtain remoteBundle from server.
+    const remoteBundle = null; // placeholder
+    if (!remoteBundle) continue;
+
+    await sendSKDMToUser(vaultId, uid, remoteBundle);
+  }
+}
+
+
+// ============================================================
+// SEND TEXT MESSAGE (ROUTER)
+// ============================================================
+async function sendTextMessage(vaultId, text) {
+  const mode = vaultMode(vaultId);
+  const me = APP.userId;
+
+  let encrypted;
+
+  if (mode === "private") {
+    // Private Vault → Double Ratchet
+    const drState = APP.privateDR[vaultId];
+    if (!drState) {
+      throw new Error("No DR session for private vault " + vaultId);
+    }
+
+    const pt = utf8ToBytes(text);
+    const { header, ciphertext } = await drEncrypt(drState, pt);
+
+    encrypted = {
+      kind: "private",
+      header,
+      ciphertext
+    };
+
+    // Save updated DR state
+    await savePrivateDR();
+
+  } else {
+    // Public Vault → Sender-Key AES-GCM
+    const pt = utf8ToBytes(text);
+    encrypted = await groupEncrypt(vaultId, pt, me);
+  }
+
+  // SEND via WS
+  wsSend({
+    type: "send",
+    from: me,
+    vaultId,
+    blob: encrypted,
+    ts: Date.now()
+  });
+
+  // Render locally
+  storeMessage(vaultId, {
+    from: me,
+    text,
+    local: true,
+    ts: Date.now()
+  });
+  renderMessages(vaultId);
+}
+
+
+// ============================================================
+// SEND FILE MESSAGE (ROUTER)
+// ============================================================
+async function sendFileMessage(vaultId, file) {
+  const mode = vaultMode(vaultId);
+  const me = APP.userId;
+
+  let chunks = [];
+  if (mode === "private") {
+    const drState = APP.privateDR[vaultId];
+    if (!drState) throw new Error("No DR session");
+
+    chunks = await encryptAndChunkFile(
+      vaultId,
+      file,
+      "private",
+      drState,
+      me
+    );
+
+    await savePrivateDR();
+
+  } else {
+    chunks = await encryptAndChunkFile(
+      vaultId,
+      file,
+      "group",
+      null,
+      me
+    );
+  }
+
+  // Send all chunks
+  for (const chunk of chunks) {
+    wsSend({
+      type: "send",
+      from: me,
+      vaultId,
+      blob: chunk,
+      ts: Date.now()
+    });
+  }
+
+  // Locally store: show placeholder referencing the file
+  storeMessage(vaultId, {
+    from: me,
+    file: {
+      name: file.name,
+      size: file.size,
+      type: file.type
+    },
+    local: true,
+    ts: Date.now()
+  });
+
+  renderMessages(vaultId);
+}
+
+
+// ============================================================
+// PUBLIC API — SEND TEXT
+// Called from UI "Send" button
+// ============================================================
+async function onSendText() {
+  const vaultId = APP.activeVault;
+  if (!vaultId) return;
+
+  const input = document.getElementById("messageInput");
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = "";
+
+  try {
+    await sendTextMessage(vaultId, text);
+  } catch (e) {
+    console.error("Send text error:", e);
+  }
+}
+
+
+// ============================================================
+// PUBLIC API — SEND FILE
+// Called from UI file input
+// ============================================================
+async function onSendFile(file) {
+  const vaultId = APP.activeVault;
+  if (!vaultId) return;
+
+  try {
+    await sendFileMessage(vaultId, file);
+  } catch (e) {
+    alert("File send error: " + e.message);
+    console.error(e);
+  }
+}
+
+
+// ============================================================
+// SKDM RECEIVED (for group) — DECODE & ADD SENDER KEY
+// NOTE: The actual handling of incoming SKDM is in Part 2G (WS)
+// This helper simply inserts the processed keys.
+// ============================================================
+async function handleIncomingSKDM(vaultId, fromUserId, msg) {
+  const localB = APP.identity;
+  await groupProcessSKDM(localB, fromUserId, msg);
+  await saveVaults();
+}
+// ============================================================
+// PART 2F — CORE CLIENT LOGIC (Chunk 3/3)
+// Incoming Message Decode + Dispatch + Storage + Render Hooks
+// ============================================================
+
+
+// ============================================================
+// HANDLE INCOMING TEXT MESSAGE
+// ============================================================
+async function handleIncomingText(vaultId, fromUserId, blob) {
+  const mode = vaultMode(vaultId);
+
+  let ptBytes;
+
+  if (mode === "private") {
+    // DR decrypt
+    const drState = APP.privateDR[vaultId];
+    if (!drState) {
+      console.error("DR state missing for vault", vaultId);
+      return;
+    }
+
+    const { header, ciphertext } = blob;
+
+    try {
+      ptBytes = await drDecrypt(drState, header, ciphertext);
+      await savePrivateDR();
+    } catch (e) {
+      console.error("DR decrypt fail:", e);
+      return;
+    }
+
+  } else {
+    // GROUP decrypt
+    try {
+      ptBytes = await groupDecrypt(vaultId, blob);
+    } catch (e) {
+      console.error("Group decrypt fail:", e);
+      return;
+    }
+  }
+
+  const text = bytesToUtf8(ptBytes);
+
+  // Store
+  storeMessage(vaultId, {
+    from: fromUserId,
+    text,
+    ts: Date.now()
+  });
+
+  // Render
+  renderMessages(vaultId);
+}
+
+
+// ============================================================
+// HANDLE INCOMING FILE CHUNK
+// (Group or Private depends on vault)
+// ============================================================
+async function handleIncomingFileChunk(vaultId, fromUserId, chunkMsg) {
+  const mode = vaultMode(vaultId);
+  let fileInfo = null;
+
+  try {
+    fileInfo = await receiveFileChunk(
+      vaultId,
+      fromUserId,
+      chunkMsg,
+      mode,
+      APP.privateDR[vaultId] || null
+    );
+
+    if (mode === "private") {
+      await savePrivateDR();
+    }
+
+  } catch (e) {
+    console.error("File chunk decrypt fail:", e);
+    return;
+  }
+
+  // Only complete file (all chunks) returns a result
+  if (!fileInfo) return;
+
+  // Convert to downloadable object
+  const dl = buildDownloadObject(fileInfo);
+
+  storeMessage(vaultId, {
+    from: fromUserId,
+    file: {
+      name: dl.name,
+      type: dl.type,
+      size: dl.size,
+      data: dl.data
+    },
+    ts: Date.now()
+  });
+
+  renderMessages(vaultId);
+}
+
+
+// ============================================================
+// HANDLE INCOMING SKDM (SenderKey Distribution Message)
+// ============================================================
+async function handleIncomingSKDMMessage(vaultId, fromUserId, msg) {
+  try {
+    await handleIncomingSKDM(vaultId, fromUserId, msg);
+  } catch (e) {
+    console.error("Failed to process SKDM:", e);
+  }
+}
+
+
+// ============================================================
+// MAIN INCOMING DISPATCHER (called by WebSocket handler)
+// ============================================================
+async function handleIncoming(vaultId, fromUserId, msgObj) {
+  // msgObj = msg.blob from server
+
+  // blob.kind can be:
+  // "private" (DR text)
+  // "group" (group text)
+  // "file-chunk-private"
+  // "file-chunk-group"
+  // "skdm"
+
+  const kind = msgObj.kind;
+
+  switch (kind) {
+
+    case "private":
+    case "group":
+      await handleIncomingText(vaultId, fromUserId, msgObj);
+      break;
+
+    case "file-chunk-private":
+    case "file-chunk-group":
+      await handleIncomingFileChunk(vaultId, fromUserId, msgObj);
+      break;
+
+    case "skdm":
+      await handleIncomingSKDMMessage(vaultId, fromUserId, msgObj.obj);
+      break;
+
+    default:
+      console.warn("Unknown incoming kind:", kind);
+  }
+}
+
+
+// ============================================================
+// UI RENDERING HOOK (Lightweight — uses DOM)
+// ============================================================
+function renderMessages(vaultId) {
+  if (APP.activeVault !== vaultId) return;
+  const box = document.getElementById("messages");
+  box.innerHTML = "";
+
+  const msgs = APP.messages[vaultId] || [];
+
+  for (const m of msgs) {
+    const div = document.createElement("div");
+    div.className = "msg " + (m.from === APP.userId ? "me" : "");
+
+    if (m.text) {
+      div.textContent = m.text;
+    }
+
+    if (m.file) {
+      div.textContent = (m.text || "") +
+        `\n📎 ${m.file.name} (${(m.file.size/1024).toFixed(1)} KB)\n`;
+
+      const btn = document.createElement("div");
+      btn.className = "file-attachment";
+      btn.textContent = "Download file";
+
+      btn.onclick = () => {
+        const a = document.createElement("a");
+        a.href = "data:" + m.file.type + ";base64," + m.file.data;
+        a.download = m.file.name;
+        a.click();
+      };
+
+      div.appendChild(btn);
+
+      // If image preview
+      if (m.file.type.startsWith("image/")) {
+        const img = document.createElement("img");
+        img.className = "file-preview";
+        img.src = "data:" + m.file.type + ";base64," + m.file.data;
+        div.appendChild(img);
+      }
+    }
+
+    box.appendChild(div);
+  }
+
+  box.scrollTop = box.scrollHeight;
+}
+
+
+// ============================================================
+// SWITCH ACTIVE VAULT
+// ============================================================
+function switchVault(vaultId) {
+  APP.activeVault = vaultId;
+  renderMessages(vaultId);
+}
+// ============================================================
+// PART 2G — WEBSOCKET LOGIC + ROUTING
+// ============================================================
+
+let ws = null;
+let wsConnected = false;
+let wsUrl = null;
+let wsReconnectTimer = null;
+
+// ============================================================
+// UPDATE CONNECTION STATUS
+// ============================================================
+function updateConnectionStatus(connected) {
+  const el = document.getElementById("connectionStatus");
+  if (!el) return;
+  el.textContent = connected ? "server: connected" : "server: disconnected";
+}
+
+// ============================================================
+// SEND WRAPPER
+// ============================================================
+function wsSend(obj) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(obj));
+  }
+}
+
+// ============================================================
+// SEND IDENTIFY PAYLOAD TO SERVER
+// ============================================================
+function wsIdentify() {
+  // We tell the server our ID + vault list
+  const vaultList = Object.keys(APP.vaults);
+
+  wsSend({
+    type: "identify",
+    userHash: APP.userId,
+    vaults: vaultList
+  });
+}
+
+// ============================================================
+// ON WS MESSAGE
+// ============================================================
+async function wsOnMessage(ev) {
+  let msg;
+  try {
+    msg = JSON.parse(ev.data);
+  } catch(e) {
+    console.error("Invalid WS data:", e);
+    return;
+  }
+
+  switch (msg.type) {
+
+    case "connected":
+      // Server acknowledges connection
+      break;
+
+    case "identify-ack":
+      // Good — ready to receive offline messages
+      break;
+
+    case "join-ack":
+      // server acknowledged join vault
+      break;
+
+    case "send-ack":
+      // delivered flag etc.
+      break;
+
+    case "message":
+      // incoming encrypted message
+      const vaultId = msg.vaultId;
+      const fromUser = msg.from;
+      const blob = msg.blob;
+
+      try {
+        await handleIncoming(vaultId, fromUser, blob);
+      } catch(e) {
+        console.error("Incoming handling error:", e);
+      }
+      break;
+
+    case "pong":
+      // keepalive OK
+      break;
+
+    default:
+      console.warn("Unknown ws message type:", msg.type);
+  }
+}
+
+// ============================================================
+// INITIALIZE WS CONNECTION
+// ============================================================
+function initWebSocket(serverUrl) {
+  wsUrl = serverUrl;
+  if (ws) {
+    try { ws.close(); } catch(_){}
+  }
+
+  ws = new WebSocket(wsUrl);
+
+  ws.onopen = () => {
+    wsConnected = true;
+    updateConnectionStatus(true);
+
+    // Identify ourselves
+    wsIdentify();
+
+    // Start keepalive
+    startPingLoop();
+  };
+
+  ws.onclose = () => {
+    wsConnected = false;
+    updateConnectionStatus(false);
+    stopPingLoop();
+
+    // auto-reconnect
+    if (!wsReconnectTimer) {
+      wsReconnectTimer = setTimeout(() => {
+        wsReconnectTimer = null;
+        initWebSocket(wsUrl);
+      }, 2000);
+    }
+  };
+
+  ws.onerror = (err) => {
+    console.error("WS error:", err);
+  };
+
+  ws.onmessage = wsOnMessage;
+}
+
+// ============================================================
+// KEEPALIVE PING
+// ============================================================
+let pingInt = null;
+
+function startPingLoop() {
+  if (pingInt) return;
+  pingInt = setInterval(() => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      wsSend({ type: "ping" });
+    }
+  }, 8000);
+}
+
+function stopPingLoop() {
+  if (pingInt) clearInterval(pingInt);
+  pingInt = null;
+}
+
+// ============================================================
+// JOIN A VAULT OVER WS (server side)
+// (we already created local vault state earlier)
+// ============================================================
+function wsJoinVault(vaultId, type) {
+  wsSend({
+    type: "join-vault",
+    userHash: APP.userId,
+    vaultId,
+    isPrivate: type === "private"
+  });
+}
+
+
+// ============================================================
+// PUBLIC: CREATE VAULT + SERVER JOIN
+// ============================================================
+async function onCreateVault() {
+  const type = document.getElementById("vaultType").value;
+  const id = await createVault(type);
+  wsJoinVault(id, type);
+  refreshVaultList();
+}
+
+
+// ============================================================
+// PUBLIC: JOIN EXISTING VAULT
+// ============================================================
+async function onJoinVault() {
+  const inp = document.getElementById("joinVaultInput");
+  const id = inp.value.trim();
+  if (!id) return;
+
+  const type = "public"; // default if unknown; server enforces type
+  await joinVaultLocal(id, type);
+  wsJoinVault(id, type);
+
+  refreshVaultList();
+}
+
+
+// ============================================================
+// BIND UI BUTTONS
+// ============================================================
+function wsBindUI() {
+  document.getElementById("createVault").onclick = onCreateVault;
+  document.getElementById("joinVaultBtn").onclick = onJoinVault;
+  document.getElementById("sendBtn").onclick = onSendText;
+
+  document.getElementById("fileInput").onchange = (e) => {
+    if (e.target.files.length > 0) {
+      const f = e.target.files[0];
+      onSendFile(f);
+      e.target.value = "";
+    }
+  };
+
+  document.getElementById("nukeBtn").onclick = () => {
+    wsSend({ type: "nuke", userHash: APP.userId });
+    localStorage.clear();
+    alert("Nuked. Reload the page.");
+    location.reload();
+  };
+}
+
+
+// ============================================================
+// VAULT LIST UI
+// ============================================================
+function refreshVaultList() {
+  const list = document.getElementById("vaultList");
+  list.innerHTML = "";
+
+  for (const vid in APP.vaults) {
+    const v = APP.vaults[vid];
+
+    const row = document.createElement("div");
+    row.className = "vault-item";
+
+    const left = document.createElement("div");
+    left.textContent = v.label || vid;
+
+    const right = document.createElement("button");
+    right.textContent = "Open";
+    right.onclick = () => {
+      APP.activeVault = vid;
+      renderMessages(vid);
+    };
+
+    row.appendChild(left);
+    row.appendChild(right);
+    list.appendChild(row);
+  }
+}
+// ============================================================
+// PART 2H — BOOTSTRAP & APP STARTUP
+// ============================================================
+
+async function appStart() {
+  // 1. Load Identity / Generate first-time
+  await appInitIdentity();
+
+  // 2. Load stored vaults
+  await loadVaults();
+
+  // 3. Load stored messages
+  loadMessagesLS();
+
+  // 4. Load stored DR states
+  await loadPrivateDR();
+
+  // 5. Bind UI
+  wsBindUI();
+
+  // 6. Set your userHash on UI
+  document.getElementById("userHash").textContent = APP.userId;
+
+  // 7. Display vault list
+  refreshVaultList();
+
+  // 8. Connect WebSocket — IMPORTANT:
+  // Change the URL here to your Render WS endpoint
+  // Example: wss://child-server-123.onrender.com
+  initWebSocket("wss://childserver2.onrender.com");  
+
+  // 9. Restore last active vault if desired (optional)
+  const vaultIds = Object.keys(APP.vaults);
+  if (vaultIds.length > 0) {
+    APP.activeVault = vaultIds[0];
+    renderMessages(APP.activeVault);
+  }
+}
+
+// Launch app
+appStart();
+
+
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js")
+    .then(() => console.log("Service worker registered"))
+    .catch(err => console.error("SW error:", err));
+}
+</script>
+
+</body>
+</html>
